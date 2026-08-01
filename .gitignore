@@ -8,3 +8,8 @@ eln-cache/
 
 # Doom's local state, should it ever land here
 .local/
+
+# macOS Finder metadata
+.DS_Store
+.AppleDouble
+.LSOverride
