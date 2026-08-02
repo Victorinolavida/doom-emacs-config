@@ -73,3 +73,75 @@
 ;;
 ;; You can also try 'gd' (or 'C-c c d') to jump to their definition and see how
 ;; they are implemented.
+
+;;; CONFIGS
+;;;
+;;;
+(map! :n "C-a" #'mark-whole-buffer)
+(setq display-line-numbers-type 'relative)
+
+(setq lsp-enable-symbol-highlighting nil)
+(setq lsp-ui-doc-enable nil)
+(setq lsp-lens-enable nil)
+(setq lsp-headerline-breadcrumb-enable nil)
+(setq lsp-modeline-diagnostics-enable nil)
+
+(setq lsp-completion-show-kind nil)
+
+;; to debug with DAP-MODE
+(setq dap-auto-configure-features '(sessions locals controls tooltip))
+
+(map! :map dap-mode-map
+      :leader
+      :prefix ("d" . "dap")
+      ;; basics
+      :desc "dap next"          "n" #'dap-next
+      :desc "dap step in"       "i" #'dap-step-in
+      :desc "dap step out"      "o" #'dap-step-out
+      :desc "dap continue"      "c" #'dap-continue
+      :desc "dap hydra"         "h" #'dap-hydra
+      :desc "dap debug restart" "r" #'dap-debug-restart
+      :desc "dap debug"         "s" #'dap-debug
+
+      ;; debug
+      :prefix ("dd" . "Debug")
+      :desc "dap debug recent"  "r" #'dap-debug-recent
+      :desc "dap debug last"    "l" #'dap-debug-last
+
+      ;; eval
+      :prefix ("de" . "Eval")
+      :desc "eval"                "e" #'dap-eval
+      :desc "eval region"         "r" #'dap-eval-region
+      :desc "eval thing at point" "s" #'dap-eval-thing-at-point
+      :desc "add expression"      "a" #'dap-ui-expressions-add
+      :desc "remove expression"   "d" #'dap-ui-expressions-remove
+
+      :prefix ("db" . "Breakpoint")
+      :desc "dap breakpoint toggle"      "b" #'dap-breakpoint-toggle
+      :desc "dap breakpoint condition"   "c" #'dap-breakpoint-condition
+      :desc "dap breakpoint hit count"   "h" #'dap-breakpoint-hit-condition
+      :desc "dap breakpoint log message" "l" #'dap-breakpoint-log-message)
+
+
+;; Keep the cursor vertically centered, like vim's `scrolloff=999'.
+;; `scroll-margin' is clamped by `maximum-scroll-margin' (Doom defaults it to
+;; 0.25), so raising the margin alone does nothing -- 0.5 is what lets the
+;; margin actually reach the middle of the window.
+;; `scroll-conservatively' must be 0: Doom sets it to 10, which asks Emacs to
+;; scroll by the minimum amount and so fights the recentering.
+(setq scroll-margin 99999
+      maximum-scroll-margin 0.5
+      scroll-conservatively 0
+      scroll-preserve-screen-position t)
+
+(after! evil
+  (setq line-move-visual nil)
+  (setq evil-respect-visual-line-mode nil))
+
+;; NOTE: do NOT advise `evil-scroll-down'/`evil-scroll-up' to get centering.
+;; They are not line-move commands -- they call `scroll-up'/`scroll-down' with
+;; `scroll-preserve-screen-position' bound to 'always, and Emacs detects a
+;; *consecutive* scroll via the `scroll-command' property on both `this-command'
+;; and `last-command' (see `(put 'evil-scroll-down 'scroll-command t)' in
+;; evil-commands.el). Setting `this-command' in advice is also redundant:
+;; `evil-ensure-column' (evil-common.el) already does exactly that internally.
