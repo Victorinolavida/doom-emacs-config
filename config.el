@@ -80,13 +80,53 @@
 (map! :n "C-a" #'mark-whole-buffer)
 (setq display-line-numbers-type 'relative)
 
-(setq lsp-enable-symbol-highlighting nil)
-(setq lsp-ui-doc-enable nil)
-(setq lsp-lens-enable nil)
-(setq lsp-headerline-breadcrumb-enable nil)
-(setq lsp-modeline-diagnostics-enable nil)
+;;; LSP -- init.el enables `(lsp +eglot)', so this is eglot, not lsp-mode.
+;;
+;; The old `lsp-*' settings here were inert (lsp-mode isn't installed). Only one
+;; had a real eglot counterpart; the rest describe UIs eglot simply doesn't
+;; implement, so they were already "off" by construction:
+;;
+;;   lsp-enable-symbol-highlighting -> ported below (:documentHighlightProvider)
+;;   lsp-ui-doc-enable              -> eglot has no hover popup; Doom's +eglot.el
+;;                                     already sets eglot-auto-display-help-buffer nil
+;;   lsp-lens-enable                -> eglot has no code lens support at all
+;;   lsp-headerline-breadcrumb-*    -> eglot has no headerline breadcrumb
+;;   lsp-modeline-diagnostics-*     -> diagnostics go to flycheck, not the modeline
+;;   lsp-completion-show-kind       -> kind icons come from `kind-icon', which Doom
+;;                                     only loads for (corfu +icons); we use
+;;                                     (corfu +orderless), so already absent
+(after! eglot
+  ;; Was: lsp-enable-symbol-highlighting nil. Refuse the capability outright.
+  (add-to-list 'eglot-ignored-server-capabilities :documentHighlightProvider)
 
-(setq lsp-completion-show-kind nil)
+  ;; Eglot 29.4 has no basedpyright entry -- its Python list is pylsp / pyls /
+  ;; pyright-langserver / jedi-language-server / ruff-lsp (eglot.el:189), none of
+  ;; which are installed. basedpyright is, so register it explicitly.
+  (add-to-list 'eglot-server-programs
+               '((python-mode python-ts-mode)
+                 . ("basedpyright-langserver" "--stdio")))
+
+  ;; Inline (inlay) hints. Eglot already turns `eglot-inlay-hints-mode' on for
+  ;; every managed buffer (eglot.el:1943) and self-disables when the server
+  ;; lacks :inlayHintProvider, so no hook is needed -- but gopls and
+  ;; basedpyright both advertise the capability while emitting nothing until
+  ;; each hint category is switched on in the workspace config.
+  (setq-default eglot-workspace-configuration
+                '(:gopls (:hints (:assignVariableTypes t
+                                  :compositeLiteralFields t
+                                  :compositeLiteralTypes t
+                                  :constantValues t
+                                  :functionTypeParameters t
+                                  :parameterNames t
+                                  :rangeVariableTypes t))
+                  ;; NOTE: basedpyright reads `inlayHints' directly off the
+                  ;; "basedpyright" section (alongside disableLanguageServices,
+                  ;; useTypingExtensions, ...) -- it is NOT nested under
+                  ;; `analysis' the way the pyright/VS Code docs suggest.
+                  :basedpyright (:inlayHints (:variableTypes t
+                                              :callArgumentNames t
+                                              :functionReturnTypes t
+                                              :genericTypes :json-false)))))
 
 ;; to debug with DAP-MODE
 (setq dap-auto-configure-features '(sessions locals controls tooltip))
