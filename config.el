@@ -82,11 +82,17 @@
 
 ;;; LSP -- init.el enables `(lsp +eglot)', so this is eglot, not lsp-mode.
 ;;
-;; The old `lsp-*' settings here were inert (lsp-mode isn't installed). Only one
-;; had a real eglot counterpart; the rest describe UIs eglot simply doesn't
-;; implement, so they were already "off" by construction:
+;; The old `lsp-*' settings here were inert (lsp-mode isn't installed), and all
+;; of them describe UIs eglot simply doesn't implement, so they were already
+;; "off" by construction:
 ;;
-;;   lsp-enable-symbol-highlighting -> ported below (:documentHighlightProvider)
+;;   lsp-enable-symbol-highlighting -> deliberately NOT ported. Eglot's
+;;                                     equivalent is refusing
+;;                                     :documentHighlightProvider, but porting
+;;                                     it faithfully is what finally made the
+;;                                     setting bite: symbol highlighting had
+;;                                     been on all along under eglot, and
+;;                                     turning it off was an unwanted change.
 ;;   lsp-ui-doc-enable              -> eglot has no hover popup; Doom's +eglot.el
 ;;                                     already sets eglot-auto-display-help-buffer nil
 ;;   lsp-lens-enable                -> eglot has no code lens support at all
@@ -96,9 +102,6 @@
 ;;                                     only loads for (corfu +icons); we use
 ;;                                     (corfu +orderless), so already absent
 (after! eglot
-  ;; Was: lsp-enable-symbol-highlighting nil. Refuse the capability outright.
-  (add-to-list 'eglot-ignored-server-capabilities :documentHighlightProvider)
-
   ;; gopls emits a steady stream of $/progress notifications while indexing;
   ;; each one churns the modeline. Nothing here acts on them.
   (setq eglot-report-progress nil)
