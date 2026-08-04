@@ -196,6 +196,22 @@
 ;; files.)
 (setq-default display-line-numbers-grow-only t)
 
+;; Make treemacs track the file you're editing.
+;;
+;; Two things kept it pinned to whatever project the *perspective* was created
+;; with: Doom disables `treemacs-follow-mode' by default (ui/treemacs/config.el
+;; :37, "too disruptive/jarring for a default"), and `treemacs-persp' binds a
+;; treemacs workspace to each Doom perspective, persisted across restarts in
+;; .local/cache/treemacs-persist.
+;;
+;; `treemacs-project-follow-mode' opts out of the workspace model entirely --
+;; it shows the current project and *only* the current project, refreshed on an
+;; idle timer. That means no multi-project trees and no per-perspective
+;; workspaces; the persist file stops mattering. Trade accepted: the tree
+;; matching the buffer is worth more here than manual multi-project setups.
+(after! treemacs
+  (treemacs-project-follow-mode +1))
+
 (after! evil
   (setq line-move-visual nil)
   (setq evil-respect-visual-line-mode nil))
