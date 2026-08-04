@@ -52,12 +52,12 @@
 ;; ...Or *all* packages (NOT RECOMMENDED; will likely break things)
 ;; (unpin! t)
 
-(defun lsp-go-install-save-hooks ()
-  (add-hook 'before-save-hook #'lsp-format-buffer t t)
-  (add-hook 'before-save-hook #'lsp-organize-imports t t))
-(add-hook 'go-mode-hook #'lsp-go-install-save-hooks)
-
 ;; Theme
 ;; (package! catppuccin-theme)
-;; Better debugging
-(package! dape)
+
+;; NOTE: dape is not declared here on purpose -- `:tools debugger' already
+;; installs it with a pinned recipe. Redeclaring it would override that pin.
+;;
+;; NOTE: this file is only ever evaluated by `doom sync', in a throwaway
+;; process. Never put `add-hook'/`setq' here -- it will not run at startup.
+;; Those belong in config.el.

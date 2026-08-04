@@ -36,7 +36,7 @@
 
 ;; This determines the style of line numbers in effect. If set to `nil', line
 ;; numbers are disabled. For relative line numbers, set this to `relative'.
-(setq display-line-numbers-type t)
+;; NOTE: set once, below in the CONFIGS section, to `relative'.
 
 ;; If you use `org' and don't want your org files in the default location below,
 ;; change `org-directory'. It must be set before org loads!
@@ -128,39 +128,32 @@
                                               :functionReturnTypes t
                                               :genericTypes :json-false)))))
 
-;; to debug with DAP-MODE
-(setq dap-auto-configure-features '(sessions locals controls tooltip))
+;;; Formatting on save
+;;
+;; `(format +onsave +lsp)' routes formatting through the LSP server when it
+;; advertises a formatting provider -- that covers Go (gopls). It does NOT
+;; cover Python: basedpyright has no formatting provider, so
+;; `+format-with-lsp-toggle-h' switches itself off and apheleia falls back to
+;; its default for python-mode, which is `black' -- not installed here. Point
+;; it at ruff, which is.
+(after! apheleia
+  (setf (alist-get 'python-mode apheleia-mode-alist) '(ruff-isort ruff)
+        (alist-get 'python-ts-mode apheleia-mode-alist) '(ruff-isort ruff)))
 
-(map! :map dap-mode-map
-      :leader
-      :prefix ("d" . "dap")
-      ;; basics
-      :desc "dap next"          "n" #'dap-next
-      :desc "dap step in"       "i" #'dap-step-in
-      :desc "dap step out"      "o" #'dap-step-out
-      :desc "dap continue"      "c" #'dap-continue
-      :desc "dap hydra"         "h" #'dap-hydra
-      :desc "dap debug restart" "r" #'dap-debug-restart
-      :desc "dap debug"         "s" #'dap-debug
+;; gofmt (and gopls' formatter) will not add or remove imports, so
+;; format-on-save alone leaves imports stale. Ask the server for the
+;; `source.organizeImports' code action before each save instead.
+(defun +go-organize-imports-h ()
+  (when (bound-and-true-p eglot--managed-mode)
+    (ignore-errors
+      (eglot-code-actions nil nil "source.organizeImports" t))))
 
-      ;; debug
-      :prefix ("dd" . "Debug")
-      :desc "dap debug recent"  "r" #'dap-debug-recent
-      :desc "dap debug last"    "l" #'dap-debug-last
+(add-hook! '(go-mode-hook go-ts-mode-hook)
+  (add-hook 'before-save-hook #'+go-organize-imports-h nil t))
 
-      ;; eval
-      :prefix ("de" . "Eval")
-      :desc "eval"                "e" #'dap-eval
-      :desc "eval region"         "r" #'dap-eval-region
-      :desc "eval thing at point" "s" #'dap-eval-thing-at-point
-      :desc "add expression"      "a" #'dap-ui-expressions-add
-      :desc "remove expression"   "d" #'dap-ui-expressions-remove
-
-      :prefix ("db" . "Breakpoint")
-      :desc "dap breakpoint toggle"      "b" #'dap-breakpoint-toggle
-      :desc "dap breakpoint condition"   "c" #'dap-breakpoint-condition
-      :desc "dap breakpoint hit count"   "h" #'dap-breakpoint-hit-condition
-      :desc "dap breakpoint log message" "l" #'dap-breakpoint-log-message)
+;; NOTE: debugging is dape, not dap-mode (`:tools debugger' ships dape in this
+;; Doom version). Doom already binds it under `SPC d' -- see the debugger
+;; module's +evil-bindings; no custom keymap needed here.
 
 
 ;; Keep the cursor vertically centered, like vim's `scrolloff=999'.
