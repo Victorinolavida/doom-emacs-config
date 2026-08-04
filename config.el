@@ -99,6 +99,10 @@
   ;; Was: lsp-enable-symbol-highlighting nil. Refuse the capability outright.
   (add-to-list 'eglot-ignored-server-capabilities :documentHighlightProvider)
 
+  ;; gopls emits a steady stream of $/progress notifications while indexing;
+  ;; each one churns the modeline. Nothing here acts on them.
+  (setq eglot-report-progress nil)
+
   ;; Eglot 29.4 has no basedpyright entry -- its Python list is pylsp / pyls /
   ;; pyright-langserver / jedi-language-server / ruff-lsp (eglot.el:189), none of
   ;; which are installed. basedpyright is, so register it explicitly.
@@ -143,8 +147,13 @@
 ;; gofmt (and gopls' formatter) will not add or remove imports, so
 ;; format-on-save alone leaves imports stale. Ask the server for the
 ;; `source.organizeImports' code action before each save instead.
+;; NOTE: this is a second *synchronous* gopls round-trip per save, on top of
+;; the one `(format +onsave +lsp)' already makes to format the buffer
+;; (`+format--with-eglot' requests without `:deferred'). The `buffer-modified-p'
+;; guard keeps it from firing for callers that save an unmodified buffer.
 (defun +go-organize-imports-h ()
-  (when (bound-and-true-p eglot--managed-mode)
+  (when (and (bound-and-true-p eglot--managed-mode)
+             (buffer-modified-p))
     (ignore-errors
       (eglot-code-actions nil nil "source.organizeImports" t))))
 
@@ -160,12 +169,29 @@
 ;; `scroll-margin' is clamped by `maximum-scroll-margin' (Doom defaults it to
 ;; 0.25), so raising the margin alone does nothing -- 0.5 is what lets the
 ;; margin actually reach the middle of the window.
-;; `scroll-conservatively' must be 0: Doom sets it to 10, which asks Emacs to
-;; scroll by the minimum amount and so fights the recentering.
+;; `scroll-conservatively' must not be left at Doom's 10: below 101 Emacs only
+;; scrolls minimally when point lands within that many lines, and recenters
+;; otherwise -- which fights the margin. Both 0 and 101 put point in the same
+;; place here, but they take different redisplay paths:
+;;
+;;   0   -> "always recenter point if it moves off screen" (per its docstring).
+;;          Since the half-window margin is violated on *every* vertical move,
+;;          this recenters -- a full window re-layout -- once per keystroke.
+;;   101 -> ">100 means never recenter, always scroll just enough to bring
+;;          point into view". "Into view" respects `scroll-margin', so the
+;;          minimal scroll is exactly the one that re-centers point: identical
+;;          result, but redisplay can reuse the existing glyph matrix.
 (setq scroll-margin 99999
       maximum-scroll-margin 0.5
-      scroll-conservatively 0
+      scroll-conservatively 101
       scroll-preserve-screen-position t)
+
+;; `relative' line numbers repaint the whole number column on every cursor
+;; move. `grow-only' at least stops the column from re-measuring its width each
+;; redisplay. (Add `display-line-numbers-width 3' too if the column visibly
+;; jitters -- that pins a minimum width at the cost of a wider gutter in short
+;; files.)
+(setq-default display-line-numbers-grow-only t)
 
 (after! evil
   (setq line-move-visual nil)
