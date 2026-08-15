@@ -13,3 +13,6 @@ eln-cache/
 .DS_Store
 .AppleDouble
 .LSOverride
+
+# Claude Code machine-local settings
+.claude/settings.local.json

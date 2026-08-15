@@ -52,12 +52,25 @@
 ;; ...Or *all* packages (NOT RECOMMENDED; will likely break things)
 ;; (unpin! t)
 
-(defun lsp-go-install-save-hooks ()
-  (add-hook 'before-save-hook #'lsp-format-buffer t t)
-  (add-hook 'before-save-hook #'lsp-organize-imports t t))
-(add-hook 'go-mode-hook #'lsp-go-install-save-hooks)
+;; NOTE: this file is only evaluated by the `doom sync' CLI, never at runtime.
+;; It is for `package!' declarations only — hooks and defuns here do nothing.
+;; (The old lsp-go-install-save-hooks block lived here and was dead code; it now
+;; lives in config.el.)
 
 ;; Theme
-;; (package! catppuccin-theme)
+(package! catppuccin-theme)
+
 ;; Better debugging
 (package! dape)
+
+;; Tailwind class-name completion/hover/linting. Not bundled with lsp-mode (the
+;; eslint client is), and absent from this straight melpa checkout, so pin the
+;; upstream recipe explicitly.
+(package! lsp-tailwindcss
+  :recipe (:host github :repo "merrickluo/lsp-tailwindcss" :files ("*.el")))
+
+;; NOTE: a `use-package treesit-auto' block used to live here. It was dead —
+;; `doom sync' only reads `package!' forms from this file, and treesit-auto was
+;; never declared with one, so it was never installed. Doom's `:tools
+;; tree-sitter' module plus the `+tree-sitter' :lang flags already handle the
+;; major-mode remapping treesit-auto exists to do, so it is not needed.
